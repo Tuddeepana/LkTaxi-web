@@ -1,51 +1,86 @@
 import { GOOGLE_REVIEWS_URL } from "@/data/business";
-import { Star, Quote, Camera } from "lucide-react";
+import { Star, Camera } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { useEffect, useRef } from "react";
+
+const SOCIABLEKIT_SRC = "https://widgets.sociablekit.com/google-reviews/widget.js";
+
+/**
+ * Loads the SociableKIT platform script only when the reviews widget is about to
+ * enter the viewport. Prevents 3rd-party widget scripts from affecting initial page load (TBT / LCP).
+ */
+const useLazySociableKit = () => {
+  const ref = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+
+    const load = () => {
+      if (document.querySelector(`script[src="${SOCIABLEKIT_SRC}"]`)) return;
+      const s = document.createElement("script");
+      s.src = SOCIABLEKIT_SRC;
+      s.defer = true;
+      document.body.appendChild(s);
+    };
+
+    if (!("IntersectionObserver" in window)) {
+      load();
+      return;
+    }
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) {
+          load();
+          observer.disconnect();
+        }
+      },
+      { rootMargin: "600px 0px" }
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
+  return ref;
+};
 
 const clientPhotos = [
   {
-    src: "/i.webp",
+    src: "/tourist-couple-sri-lanka-taxi-review.webp",
     title: "Happy Guests Exploring",
     subtitle: "Unforgettable Sri Lanka Tour",
     tag: "Sigiriya Trip",
+    alt: "Happy tourist couple taking a private taxi in Sri Lanka with LkTaxi",
   },
   {
-    src: "/i2.webp",
+    src: "/family-sri-lanka-airport-transfer-review.webp",
     title: "Safe & Comfortable Drives",
     subtitle: "Relaxing Journey with LKTaxi",
     tag: "Airport Transfer",
+    alt: "Family arriving for their Colombo airport taxi transfer",
   },
   {
-    src: "/i3.webp",
+    src: "/friends-yala-safari-jeep-tour-review.webp",
     title: "Island Adventures",
     subtitle: "Scenic Routes & Warm Smiles",
     tag: "Yala Safari",
+    alt: "Friends enjoying a Yala National Park safari jeep tour",
   },
   {
-    src: "/i4.webp",
+    src: "/solo-traveler-sri-lanka-private-taxi-review.webp",
     title: "Satisfied Travelers",
     subtitle: "Trusted by Visitors Worldwide",
     tag: "Ella Excursion",
+    alt: "Solo traveler reviewing their Sri Lanka private taxi experience",
   },
 ];
 
-const reviews = [
-  { 
-    name: "Teresa Griffiths", 
-    country: "Google Review", 
-    rating: 5, 
-    text: "We used this taxi service to get from Yala to Hiriketiya- the driver was so lovely and the ride was very smooth. Highly recommend" 
-  },
-  { 
-    name: "Hayley Richardson", 
-    country: "Google Review", 
-    rating: 5, 
-    text: "Really safe drive! 10/10 recommended." 
-  },
-];
+const ReviewsSection = () => {
+  const widgetRef = useLazySociableKit();
 
-const ReviewsSection = () => (
-  <section className="section-padding bg-muted/30 relative overflow-hidden">
+  return (
+  <section id="reviews" className="section-padding bg-muted/30 relative overflow-hidden scroll-mt-20">
     {/* Decorative background blur elements */}
     <div className="absolute top-10 left-10 w-72 h-72 bg-primary/5 rounded-full blur-3xl pointer-events-none" />
     <div className="absolute bottom-10 right-10 w-80 h-80 bg-primary/5 rounded-full blur-3xl pointer-events-none" />
@@ -72,7 +107,7 @@ const ReviewsSection = () => (
             {/* Image with zoom micro-animation */}
             <img
               src={photo.src}
-              alt={photo.title}
+              alt={photo.alt || photo.title}
               className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-110"
               loading="lazy"
             />
@@ -112,35 +147,22 @@ const ReviewsSection = () => (
         ))}
       </div>
 
-      {/* Written Testimonials Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-8 max-w-4xl mx-auto mb-12">
-        {reviews.map((r) => (
-          <div 
-            key={r.name} 
-            className="bg-card/90 backdrop-blur-sm rounded-2xl p-8 shadow-sm hover:shadow-lg transition-all duration-500 border border-border/60 hover:border-primary/40 flex flex-col justify-between group relative overflow-hidden"
-          >
-            <div className="absolute top-0 right-0 w-28 h-28 bg-primary/5 rounded-bl-full pointer-events-none transition-transform duration-500 group-hover:scale-110" />
-            <div className="absolute top-6 right-6 text-primary/10 transition-colors duration-300 group-hover:text-primary/20">
-              <Quote className="w-12 h-12" />
-            </div>
+      {/* Google Reviews Widget Container */}
+      <div ref={widgetRef} className="max-w-6xl mx-auto mb-12 min-h-[350px]">
+        {/* SociableKIT Google Reviews Widget */}
+        <div className="sk-ww-google-reviews" data-embed-id="25727119"></div>
 
-            <div className="relative z-10">
-              <div className="flex gap-1 mb-4">
-                {Array.from({ length: r.rating }).map((_, i) => (
-                  <Star key={i} className="w-5 h-5 fill-primary text-primary" />
-                ))}
-              </div>
-              <p className="text-base text-muted-foreground mb-6 italic leading-relaxed">"{r.text}"</p>
-            </div>
-            
-            <div className="relative z-10 pt-4 border-t border-border/40">
-              <div className="flex items-center gap-2">
-                <p className="font-semibold text-foreground text-base">{r.name}</p>
-              </div>
-              <p className="text-sm text-muted-foreground mt-0.5">{r.country}</p>
-            </div>
+        {/* Fallback for search crawlers / disabled JS */}
+        <noscript>
+          <div className="text-center p-6 bg-card rounded-xl border border-border">
+            <p className="text-muted-foreground text-sm">
+              See our verified customer reviews directly on{" "}
+              <a href={GOOGLE_REVIEWS_URL} target="_blank" rel="noopener noreferrer" className="text-primary underline font-medium">
+                Google Reviews
+              </a>.
+            </p>
           </div>
-        ))}
+        </noscript>
       </div>
 
       <div className="flex flex-col sm:flex-row items-center justify-center gap-4 mt-8">
@@ -164,6 +186,7 @@ const ReviewsSection = () => (
       </div>
     </div>
   </section>
-);
+  );
+};
 
 export default ReviewsSection;

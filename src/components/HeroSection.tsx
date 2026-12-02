@@ -1,7 +1,7 @@
 import { trackContact } from "@/lib/analytics";
 import { useState, useMemo } from "react";
 import { format } from "date-fns";
-import { CalendarIcon, Car, MapPin, User, MessageSquare, Send, Calculator, Compass, Map } from "lucide-react";
+import { CalendarIcon, Car, MapPin, User, MessageSquare, Send, Calculator, Compass, Map, Star, ArrowDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -12,7 +12,8 @@ import { cn } from "@/lib/utils";
 import { GOOGLE_REVIEWS_URL } from "@/data/business";
 import { tourPricing, vehicles, generateWhatsAppURL } from "@/data/pricing";
 import BookingForm from "@/components/booking/BookingForm";
-import heroBg from "@/assets/hero-bg.jpg";
+import heroDesktop from "@/assets/hero-desktop.jpg";
+import heroMobile from "@/assets/hero-mobile.jpg";
 
 interface HeroSectionProps {
   title?: string;
@@ -28,22 +29,84 @@ const tabs = [
 const HeroSection = ({ title, subtitle }: HeroSectionProps) => {
   const [activeTab, setActiveTab] = useState(0);
 
+  const scrollToReviews = () => {
+    const element = document.getElementById("reviews");
+    if (element) {
+      element.scrollIntoView({ behavior: "smooth" });
+    }
+  };
+
   return (
     <section id="home" className="relative min-h-screen flex items-center pt-20">
       <div className="absolute inset-0">
-        <img 
-          src={heroBg} 
-          alt={title ? `${title} Background` : "Sri Lanka private taxi service — airport transfers and tours for foreign tourists"} 
-          className="w-full h-full object-cover" 
-          loading="eager"
-          {...{ fetchpriority: "high" }}
-          width={1920}
-          height={1080}
-        />
+        <picture className="block w-full h-full">
+          <source media="(max-width: 767px)" srcSet={heroMobile} />
+          <img 
+            src={heroDesktop} 
+            alt={title ? `${title} Background` : "Sri Lanka private taxi service — airport transfers and tours for foreign tourists"} 
+            className="w-full h-full object-cover object-center" 
+            loading="eager"
+            {...{ fetchpriority: "high" }}
+            width={1024}
+            height={768}
+          />
+        </picture>
         <div className="absolute inset-0" style={{ background: "linear-gradient(135deg, hsla(216,16%,9%,0.85), hsla(216,16%,9%,0.55))" }} />
       </div>
       <div className="relative container mx-auto px-4 py-8 sm:py-10 md:py-20">
         <div className="max-w-2xl mb-6 md:mb-12">
+          {/* Attention-grabbing Social Proof Badge */}
+          {!title && (
+            <button
+              type="button"
+              onClick={scrollToReviews}
+              className="group mb-4 sm:mb-5 inline-flex items-center gap-2 sm:gap-2.5 rounded-full border border-primary/40 bg-card/90 px-3.5 py-1.5 backdrop-blur-md shadow-lg transition-all duration-300 hover:scale-102 hover:border-primary hover:bg-card hover:shadow-primary/25 active:scale-98 text-left cursor-pointer"
+            >
+              {/* Overlapping Traveler Avatars */}
+              <div className="flex -space-x-2 shrink-0">
+                <img
+                  src="/tourist-couple-sri-lanka-taxi-review.webp"
+                  alt="Tourist couple review"
+                  width={24}
+                  height={24}
+                  className="h-6 w-6 rounded-full border-2 border-card object-cover"
+                />
+                <img
+                  src="/family-sri-lanka-airport-transfer-review.webp"
+                  alt="Family transfer review"
+                  width={24}
+                  height={24}
+                  className="h-6 w-6 rounded-full border-2 border-card object-cover"
+                />
+                <img
+                  src="/friends-yala-safari-jeep-tour-review.webp"
+                  alt="Friends safari review"
+                  width={24}
+                  height={24}
+                  className="h-6 w-6 rounded-full border-2 border-card object-cover"
+                />
+              </div>
+
+              {/* Stars & Rating */}
+              <div className="flex items-center gap-1.5 text-xs">
+                <div className="flex text-amber-400">
+                  {Array.from({ length: 5 }).map((_, i) => (
+                    <Star key={i} className="h-3 w-3 fill-amber-400 text-amber-400" />
+                  ))}
+                </div>
+                <span className="font-bold text-foreground">4.9 / 5.0</span>
+                <span className="text-muted-foreground hidden sm:inline">•</span>
+                <span className="font-medium text-muted-foreground hidden sm:inline">100+ Travelers Trust</span>
+              </div>
+
+              {/* CTA Arrow */}
+              <span className="ml-1 inline-flex items-center gap-1 text-[11px] font-bold text-primary group-hover:underline underline-offset-2">
+                <span>See Reviews</span>
+                <ArrowDown className="h-3 w-3 transition-transform group-hover:translate-y-0.5" />
+              </span>
+            </button>
+          )}
+
           <h1 className="max-w-xl text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-bold text-secondary-foreground mb-4 leading-[1.08] sm:leading-tight">
             {title ? (
               title
@@ -64,7 +127,7 @@ const HeroSection = ({ title, subtitle }: HeroSectionProps) => {
           {!title && <a href={GOOGLE_REVIEWS_URL} target="_blank" rel="noopener noreferrer" className="inline-block mt-4 text-primary underline underline-offset-4">Read traveler reviews on Google</a>}
         </div>
 
-        <div className="max-w-4xl rounded-2xl bg-card shadow-2xl overflow-hidden sm:rounded-[1.5rem]">
+        <div id="booking-form" className="max-w-4xl rounded-2xl bg-card shadow-2xl overflow-hidden sm:rounded-[1.5rem] scroll-mt-24">
           {/* User-friendly Segmented Tab Navigation */}
           <div className="p-1.5 sm:p-2.5 bg-muted/40 border-b border-border">
             <div className="grid grid-cols-3 gap-1 sm:gap-2">
@@ -113,7 +176,7 @@ function CustomRideForm() {
 
   const handleSend = () => {
     const msg = `🚕 *Custom Ride Request - LKTaxi*\n\n👤 Name: ${name}\n📍 Pickup: ${pickup}\n📍 Destination: ${destination}\n🚗 Vehicle: ${vehicle}\n💬 Message: ${message}`;
-    trackContact("whatsapp", "HeroSection");
+    trackContact("whatsapp", "HeroSection_CustomRide");
     window.open(generateWhatsAppURL(msg), "_blank");
   };
 
@@ -151,7 +214,7 @@ function BookTourForm() {
 
   const handleBook = () => {
     const msg = `🗺️ *Book Tour - LKTaxi*\n\n📅 Start: ${format(startDate, "PPP")}\n📅 End: ${format(endDate, "PPP")}\n📆 Days: ${days}\n🚗 Vehicle: ${vehicle}${pricePerDay ? `\n💰 Price/Day: LKR ${pricePerDay.toLocaleString()}\n💰 Total: LKR ${totalPrice?.toLocaleString()}` : ""}`;
-    trackContact("whatsapp", "HeroSection");
+    trackContact("whatsapp", "HeroSection_BookTour");
     window.open(generateWhatsAppURL(msg), "_blank");
   };
 
